@@ -1,7 +1,7 @@
 # Focus Awake
 
-[![Release](https://img.shields.io/github/v/release/mrzaizai2k/FocusAwake)](https://github.com/mrzaizai2k/FocusAwake/releases)
-![Repo size](https://img.shields.io/github/repo-size/mrzaizai2k/FocusAwake)
+[![Release](https://img.shields.io/github/v/release/mrzaizai2k/FocusAwake?cacheSeconds=300)](https://github.com/mrzaizai2k/FocusAwake/releases)
+![Code size](https://img.shields.io/github/languages/code-size/mrzaizai2k/FocusAwake)
 ![Last commit](https://img.shields.io/github/last-commit/mrzaizai2k/FocusAwake)
 ![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Windows-blue)
