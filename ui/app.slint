@@ -1,0 +1,337 @@
+import { Palette } from "std-widgets.slint";
+
+global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> bg: dark ? #101416 : #f3f6f7;
+    out property <color> card: dark ? #1a2023 : #ffffff;
+    out property <color> line: dark ? #293135 : #e1e7ea;
+    out property <color> field: dark ? #232b2f : #edf2f4;
+    out property <color> ink: dark ? #eef4f5 : #14211f;
+    out property <color> mute: dark ? #93a3a8 : #5b6c72;
+    out property <color> teal: dark ? #2dd4bf : #0d8f82;
+    out property <color> on-teal: dark ? #06231f : #ffffff;
+    out property <color> red: dark ? #ff8a80 : #c2362b;
+    out property <duration> t: 160ms;
+}
+
+component Txt inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked();
+    border-radius: 10px;
+    background: on ? Theme.teal : ta.has-hover ? Theme.line : transparent;
+    animate background { duration: Theme.t; }
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    Txt {
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        text: root.text;
+        font-weight: 600;
+        color: root.on ? Theme.on-teal : Theme.ink;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Toggle inherits Rectangle {
+    in property <bool> on;
+    callback toggled(bool);
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    background: on ? Theme.teal : Theme.dark ? #46535a : #b9c5ca;
+    animate background { duration: Theme.t; }
+    accessible-role: switch;
+    accessible-checked: on;
+    accessible-action-default => { root.toggled(!root.on); }
+    Rectangle {
+        x: root.on ? 23px : 3px;
+        animate x { duration: Theme.t; easing: ease-out; }
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: white;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.toggled(!root.on); } }
+}
+
+component Row inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> on;
+    callback toggled(bool);
+    spacing: 12px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Txt { text: root.title; }
+        if root.hint != "": Txt { text: root.hint; font-size: 12px; color: Theme.mute; }
+    }
+    VerticalLayout {
+        alignment: center;
+        Toggle { on: root.on; toggled(v) => { root.toggled(v); } }
+    }
+}
+
+component TimeField inherits Rectangle {
+    in-out property <string> value;
+    in property <bool> bad;
+    callback edited();
+    width: 76px;
+    height: 36px;
+    border-radius: 10px;
+    background: Theme.field;
+    border-width: input.has-focus || bad ? 2px : 0px;
+    border-color: bad ? Theme.red : Theme.teal;
+    input := TextInput {
+        width: 100%;
+        height: 100%;
+        text <=> root.value;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        single-line: true;
+        font-size: 15px;
+        font-weight: 600;
+        color: Theme.ink;
+        selection-background-color: Theme.teal;
+        selection-foreground-color: Theme.on-teal;
+        edited => { root.edited(); }
+        accepted => { self.clear-focus(); }
+    }
+}
+
+component WaitSlider inherits Rectangle {
+    in-out property <int> value;
+    callback changed-by-user();
+    property <int> top: 30;
+    property <length> pos: (root.width - 20px) * (root.value - 1) / (root.top - 1);
+    height: 24px;
+    accessible-role: slider;
+    accessible-value: root.value;
+    Rectangle { x: 0; width: 100%; height: 6px; border-radius: 3px; background: Theme.field; }
+    Rectangle { x: 0; width: root.pos + 10px; height: 6px; border-radius: 3px; background: Theme.teal; }
+    Rectangle { x: root.pos; width: 20px; height: 20px; border-radius: 10px; background: Theme.teal; border-width: 4px; border-color: Theme.card; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        function pick() {
+            root.value = Math.round(Math.clamp((self.mouse-x - 10px) / (root.width - 20px), 0, 1) * (root.top - 1)) + 1;
+        }
+        moved => { self.pick(); }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { self.pick(); }
+            if e.kind == PointerEventKind.up { root.changed-by-user(); }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Focus Awake";
+    icon: @image-url("../assets/app.png");
+    background: Theme.bg;
+    default-font-family: "Segoe UI";
+    width: 440px;
+    height: 696px;
+
+    // 0 = off, 1 = outside hours, 2 = ready, 3 = keeping awake
+    in property <int> state;
+    in property <string> headline;
+    in property <string> detail;
+    in property <string> error;
+    in property <string> wait-warning;
+    in-out property <int> mode; // 0 schedule, 1 always, 2 off
+    in-out property <[bool]> days;
+    in-out property <string> start;
+    in-out property <string> end;
+    in-out property <bool> pause;
+    in-out property <string> from;
+    in-out property <string> to;
+    in-out property <int> wait;
+    in-out property <bool> mouse;
+    in-out property <bool> display;
+    in-out property <bool> autostart;
+    in property <bool> bad-shift;
+    in property <bool> bad-break;
+    callback changed();
+    callback set-mode(int);
+    callback set-autostart(bool);
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        Card {
+            height: 112px;
+            background: root.state == 3 ? (Theme.dark ? #0f3a35 : #d8f3ee) : Theme.card;
+            animate background { duration: 300ms; }
+            HorizontalLayout {
+                padding: 18px;
+                spacing: 18px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 72px;
+                        height: 72px;
+                        border-radius: 36px;
+                        border-width: 4px;
+                        border-color: root.state >= 2 ? Theme.teal : Theme.line;
+                        animate border-color { duration: 300ms; }
+                        Image {
+                            source: @image-url("../assets/cup.png");
+                            width: 34px;
+                            height: 35px;
+                            colorize: root.state >= 2 ? Theme.teal : Theme.mute;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Txt { text: root.headline; font-size: 20px; font-weight: 700; }
+                    Txt { text: root.detail; font-size: 13px; color: Theme.mute; wrap: word-wrap; }
+                }
+            }
+        }
+
+        Card {
+            height: 48px;
+            HorizontalLayout {
+                padding: 5px;
+                spacing: 4px;
+                for name[i] in ["Theo lịch", "Luôn bật", "Tắt"]: Pill {
+                    horizontal-stretch: 1;
+                    text: name;
+                    on: root.mode == i;
+                    clicked => { root.set-mode(i); }
+                }
+            }
+        }
+
+        Card {
+            height: 208px;
+            opacity: root.mode == 0 ? 1 : 0.55;
+            animate opacity { duration: Theme.t; }
+            VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 40px;
+                    for name[i] in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]: Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 20px;
+                        background: Theme.field;
+                        Pill {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            text: name;
+                            on: root.days[i];
+                            clicked => { root.days[i] = !root.days[i]; root.changed(); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    spacing: 10px;
+                    Txt { text: "Giờ làm"; horizontal-stretch: 1; }
+                    TimeField { value <=> root.start; bad: root.bad-shift; edited => { root.changed(); } }
+                    Txt { text: "đến"; color: Theme.mute; }
+                    TimeField { value <=> root.end; bad: root.bad-shift; edited => { root.changed(); } }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    spacing: 10px;
+                    Txt { text: "Nghỉ giữa giờ"; horizontal-stretch: 1; }
+                    if root.pause: TimeField { value <=> root.from; bad: root.bad-break; edited => { root.changed(); } }
+                    if root.pause: Txt { text: "đến"; color: Theme.mute; }
+                    if root.pause: TimeField { value <=> root.to; bad: root.bad-break; edited => { root.changed(); } }
+                    VerticalLayout {
+                        alignment: center;
+                        Toggle { on: root.pause; toggled(v) => { root.pause = v; root.changed(); } }
+                    }
+                }
+                Txt {
+                    height: 16px;
+                    font-size: 12px;
+                    text: root.error != "" ? root.error : "Giờ 24h. Kết thúc sớm hơn bắt đầu là ca qua đêm.";
+                    color: root.error != "" ? Theme.red : Theme.mute;
+                }
+            }
+        }
+
+        Card {
+            height: 184px;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                HorizontalLayout {
+                    Txt { text: "Kích hoạt khi rời máy"; horizontal-stretch: 1; }
+                    Txt { text: root.wait + " phút"; font-weight: 700; color: Theme.teal; }
+                }
+                WaitSlider { value <=> root.wait; changed-by-user => { root.changed(); } }
+                Row {
+                    title: "Nhích chuột 1 pixel";
+                    hint: root.wait-warning != "" ? root.wait-warning : "Khi bật, màn hình cũng sẽ không tắt";
+                    on: root.mouse;
+                    toggled(v) => { root.mouse = v; root.changed(); }
+                }
+                Row {
+                    title: "Giữ màn hình sáng";
+                    on: root.display;
+                    toggled(v) => { root.display = v; root.changed(); }
+                }
+            }
+        }
+
+        Card {
+            height: 60px;
+            Row {
+                padding-left: 18px;
+                padding-right: 18px;
+                title: "Khởi động cùng Windows";
+                hint: "Đóng cửa sổ thì app vẫn chạy ngầm";
+                on: root.autostart;
+                toggled(v) => { root.set-autostart(v); }
+            }
+        }
+    }
+}
+
+export component Tray inherits SystemTrayIcon {
+    in property <bool> awake;
+    in property <string> status;
+    in property <int> mode;
+    callback open();
+    callback set-mode(int);
+    callback quit();
+    icon: awake ? @image-url("../assets/tray-on.png") : @image-url("../assets/tray-off.png");
+    tooltip: "Focus Awake: " + status;
+    clicked => { root.open(); }
+    Menu {
+        MenuItem { title: "Mở Focus Awake"; activated => { root.open(); } }
+        MenuSeparator { }
+        MenuItem { title: "Theo lịch"; checkable: true; checked: root.mode == 0; activated => { root.set-mode(0); } }
+        MenuItem { title: "Luôn bật"; checkable: true; checked: root.mode == 1; activated => { root.set-mode(1); } }
+        MenuItem { title: "Tắt"; checkable: true; checked: root.mode == 2; activated => { root.set-mode(2); } }
+        MenuSeparator { }
+        MenuItem { title: "Thoát"; activated => { root.quit(); } }
+    }
+}
