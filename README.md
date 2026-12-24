@@ -1,5 +1,15 @@
 # Focus Awake
 
+[![Release](https://img.shields.io/github/v/release/mrzaizai2k/FocusAwake)](https://github.com/mrzaizai2k/FocusAwake/releases)
+![Repo size](https://img.shields.io/github/repo-size/mrzaizai2k/FocusAwake)
+![Last commit](https://img.shields.io/github/last-commit/mrzaizai2k/FocusAwake)
+![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust)
+![Platform](https://img.shields.io/badge/platform-Windows-blue)
+
+<p align="center">
+  <img src="assets/screenshot.png" alt="Focus Awake" width="360">
+</p>
+
 App Windows nhỏ giữ máy thức khi bạn rời máy trong giờ làm. Viết bằng Rust + Slint.
 
 - Chỉ kích hoạt khi không đụng chuột/phím đủ số phút đã chọn (mặc định 4), đụng lại thì ngừng.
