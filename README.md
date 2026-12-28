@@ -14,6 +14,7 @@ App Windows nhỏ giữ máy thức khi bạn rời máy trong giờ làm. Viế
 
 - Chỉ kích hoạt khi không đụng chuột/phím đủ số phút đã chọn (mặc định 4), đụng lại thì ngừng.
 - Ba chế độ: theo lịch, luôn bật, tắt.
+- Chấm trạng thái trên icon tray và trong cửa sổ: xanh lá là đang bật, xám là tắt, giờ nghỉ hoặc ngoài giờ làm.
 - Đóng cửa sổ thì app chạy ngầm ở system tray, có thể khởi động cùng Windows.
 
 ## Build và cài
