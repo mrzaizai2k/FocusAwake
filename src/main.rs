@@ -14,6 +14,9 @@ slint::include_modules!();
 
 const DAYS: [&str; 7] = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"];
 
+const TRAY_ON: &[u8] = include_bytes!("../assets/tray-on.png");
+const TRAY_OFF: &[u8] = include_bytes!("../assets/tray-off.png");
+
 struct App {
     ui: MainWindow,
     tray: Tray,
@@ -21,6 +24,7 @@ struct App {
     set: Settings,
     off: bool,
     request: Option<bool>, // current wake request, with its display flag
+    snapshot: Option<bool>, // icon state last stored for third-party menu bars
 }
 
 impl App {
@@ -58,7 +62,11 @@ impl App {
             (_, _, false) => (2, "Sẵn sàng"),
             _ => (3, "Đang giữ máy thức"),
         };
-        self.tray.set_on(state >= 2);
+        let on = state >= 2;
+        self.tray.set_on(on);
+        if self.snapshot != Some(on) && win::set_tray_snapshot(if on { TRAY_ON } else { TRAY_OFF }) {
+            self.snapshot = Some(on);
+        }
         self.tray.set_status(headline.into());
         self.tray.set_mode(self.mode());
         if !self.ui.window().is_visible() {
@@ -208,7 +216,7 @@ fn main() -> Result<(), slint::PlatformError> {
     });
     tray.show()?;
 
-    let app = App { ui, tray, engine: Engine::default(), set: Settings::load(), off: false, request: None };
+    let app = App { ui, tray, engine: Engine::default(), set: Settings::load(), off: false, request: None, snapshot: None };
     APP.with(|a| *a.borrow_mut() = Some(Rc::new(RefCell::new(app))));
     with(App::tick);
     if !hidden {

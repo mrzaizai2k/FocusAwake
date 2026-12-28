@@ -3,7 +3,7 @@ use std::{mem::{size_of, zeroed}, path::PathBuf, ptr::{null, null_mut}};
 use windows_sys::core::GUID;
 use windows_sys::Win32::{
     Foundation::*,
-    System::{Power::*, SystemInformation::*, Threading::*},
+    System::{Power::*, Registry::*, SystemInformation::*, Threading::*},
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
@@ -136,4 +136,40 @@ pub fn set_autostart(on: bool) -> std::io::Result<()> {
     } else {
         std::fs::remove_file(startup_link())
     }
+}
+
+/// Windows stores one picture per tray icon and never refreshes it. Menu bars that replace
+/// the taskbar (Muelle) draw that picture, so keep it in step with the live icon.
+/// Returns false if Windows has not registered our tray icon yet.
+pub fn set_tray_snapshot(png: &[u8]) -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let exe = exe.to_string_lossy().to_lowercase();
+    let mut found = false;
+    unsafe {
+        let mut root: HKEY = null_mut();
+        let path = wide("Control Panel\\NotifyIconSettings");
+        if RegOpenKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, KEY_READ, &mut root) != 0 {
+            return false;
+        }
+        for i in 0.. {
+            let mut name = [0u16; 256];
+            let mut len = name.len() as u32;
+            if RegEnumKeyExW(root, i, name.as_mut_ptr(), &mut len, null(), null_mut(), null_mut(), null_mut()) != 0 {
+                break;
+            }
+            let mut buf = [0u16; 1024];
+            let mut size = size_of_val(&buf) as u32;
+            let value = wide("ExecutablePath");
+            if RegGetValueW(root, name.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ, null_mut(), buf.as_mut_ptr().cast(), &mut size) != 0 {
+                continue;
+            }
+            let end = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+            if String::from_utf16_lossy(&buf[..end]).to_lowercase() == exe {
+                let snap = wide("IconSnapshot");
+                found |= RegSetKeyValueW(root, name.as_ptr(), snap.as_ptr(), REG_BINARY, png.as_ptr().cast(), png.len() as u32) == 0;
+            }
+        }
+        RegCloseKey(root);
+    }
+    found
 }
