@@ -1,6 +1,6 @@
 [package]
 name = "FocusAwake"
-version = "3.1.0"
+version = "3.1.1"
 edition = "2024"
 description = "Focus Awake"
 
