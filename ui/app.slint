@@ -11,6 +11,8 @@ global Theme {
     out property <color> teal: dark ? #2dd4bf : #0d8f82;
     out property <color> on-teal: dark ? #06231f : #ffffff;
     out property <color> red: dark ? #ff8a80 : #c2362b;
+    out property <color> green: dark ? #22c55e : #16a34a;
+    out property <color> grey: dark ? #6b7a80 : #94a3a8;
     out property <duration> t: 160ms;
 }
 
@@ -197,6 +199,18 @@ export component MainWindow inherits Window {
                             height: 35px;
                             colorize: root.state >= 2 ? Theme.teal : Theme.mute;
                         }
+                        // Status dot: green = on, grey = off or outside hours.
+                        Rectangle {
+                            x: 50px;
+                            y: 50px;
+                            width: 24px;
+                            height: 24px;
+                            border-radius: 12px;
+                            border-width: 4px;
+                            border-color: root.state == 3 ? (Theme.dark ? #0f3a35 : #d8f3ee) : Theme.card;
+                            background: root.state >= 2 ? Theme.green : Theme.grey;
+                            animate background, border-color { duration: 300ms; }
+                        }
                     }
                 }
                 VerticalLayout {
@@ -316,13 +330,13 @@ export component MainWindow inherits Window {
 }
 
 export component Tray inherits SystemTrayIcon {
-    in property <bool> awake;
+    in property <bool> on; // ready or keeping awake
     in property <string> status;
     in property <int> mode;
     callback open();
     callback set-mode(int);
     callback quit();
-    icon: awake ? @image-url("../assets/tray-on.png") : @image-url("../assets/tray-off.png");
+    icon: on ? @image-url("../assets/tray-on.png") : @image-url("../assets/tray-off.png");
     tooltip: "Focus Awake: " + status;
     clicked => { root.open(); }
     Menu {
