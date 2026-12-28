@@ -18,7 +18,11 @@ def tile(a, b):
 on, off = tile((45, 212, 191), (13, 118, 110)), tile((148, 163, 184), (84, 98, 117))
 on.save(here / "app.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
 on.resize((256, 256), Image.LANCZOS).save(here / "app.png")
-on.resize((64, 64), Image.LANCZOS).save(here / "tray-on.png")
-off.resize((64, 64), Image.LANCZOS).save(here / "tray-off.png")
+def dot(im, c):
+    im = im.copy(); d = ImageDraw.Draw(im)
+    d.ellipse((500, 500, 1020, 1020), fill="white"); d.ellipse((570, 570, 950, 950), fill=c)
+    return im.resize((64, 64), Image.LANCZOS)
+dot(on, (34, 197, 94)).save(here / "tray-on.png")
+dot(off, (100, 116, 139)).save(here / "tray-off.png")
 w = Image.new("RGBA", (N, N), (255, 255, 255, 0)); cup(ImageDraw.Draw(w), "white")
 w.crop((200, 170, 840, 830)).resize((128, 132), Image.LANCZOS).save(here / "cup.png")
