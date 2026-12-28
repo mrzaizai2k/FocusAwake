@@ -58,7 +58,7 @@ impl App {
             (_, _, false) => (2, "Sẵn sàng"),
             _ => (3, "Đang giữ máy thức"),
         };
-        self.tray.set_awake(state == 3);
+        self.tray.set_on(state >= 2);
         self.tray.set_status(headline.into());
         self.tray.set_mode(self.mode());
         if !self.ui.window().is_visible() {
